@@ -42,7 +42,7 @@ const BAJET = () => [
 ];
 const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const SIRI = (o={}) => ({id:uid(),nama:'',lokasi:'',tarikh:'',hadir:'',nota:'',kos:'',kira:'',...o});
-const SUB = () => ({id:uid(),nama:'',kos:'',kira:'',tarikh:'',tamat:'',lokasi:'',sasaran:'',terang:'',tt:''});
+const SUB = () => ({id:uid(),nama:'',kos:'',kira:'',tarikh:'',tamat:'',lokasi:'',sasaran:'',terang:'',tt:[['',''],['','']]});
 const KOSONG = () => ({mode:'ppw', f:{
   kepada:'YBrs. Datuk Seri Sollehuddin Alyubi Zakaria', alamat:'Ketua Pengarah,\nUnit Penyelarasan Pelaksanaan,\nJabatan Perdana Menteri,\nAras 3, Blok Timur, Bangunan Perdana Putra,\nPusat Pentadbiran Kerajaan Persekutuan,\n62502 WP Putrajaya.',
   sapaan:'YBrs. Datuk', agensi:'Unit Penyelarasan Pelaksanaan (ICU), Jabatan Perdana Menteri', tdoc:hari(), jenis:'komuniti', latar:JENIS.komuniti[1],
@@ -81,7 +81,7 @@ const KEY='ppw-laporan-v1';
 let S = KOSONG();
 const F = {logo:[], sign:[], bank:[], sijil:[]};
 const foto = r => F['foto'+r.id]??=[];
-const muat = d => {if(d&&d.f){const k=KOSONG();S={...k,...d,f:{...k.f,...d.f}};const lama=x=>{if(x.b&&!x.kos){const t=x.b.reduce((n,v)=>n+(sen(v)||0),0);x.kos=t?rm(t):''}delete x.b;return x};S.siri=S.siri.map(x=>lama(SIRI(x)));S.sub=S.sub.map(x=>lama({...SUB(),...x}))}};
+const muat = d => {if(d&&d.f){const k=KOSONG();S={...k,...d,f:{...k.f,...d.f}};const lama=x=>{if(x.b&&!x.kos){const t=x.b.reduce((n,v)=>n+(sen(v)||0),0);x.kos=t?rm(t):''}delete x.b;if(typeof x.tt==='string'){x.tt=baris(x.tt).map(l=>{const m=/^(\d[\d.:]*\s*(?:pagi|tengah hari|petang|malam)?)\s*[–:-]?\s+(.+)$/i.exec(l);return m?[m[1].trim(),m[2]]:['',l]});if(!x.tt.length)x.tt=SUB().tt}return x};S.siri=S.siri.map(x=>lama(SIRI(x)));S.sub=S.sub.map(x=>lama({...SUB(),...x}))}};
 const bersih = () => {const c=JSON.parse(JSON.stringify(S));delete c.f.noakaun;return c};
 function simpan(){try{localStorage.setItem(KEY,JSON.stringify(bersih()))}catch{} window.claude?.hot?.snapshot?.(bersih)}
 
@@ -105,9 +105,9 @@ ${fld('jenis','Jenis program',{opt:Object.entries(JENIS).map(([k,v])=>`<option v
 ${p?fld('mula','Tarikh program',{t:'date'})+fld('tamat','Tarikh tamat',{t:'date',h:'kalau lebih sehari'})+fld('masa','Masa')+fld('bilangan','Sasaran bilangan peserta',{a:'inputmode="numeric"'})+fld('lokasi','Lokasi',{w:1}):''}
 ${fld('latar','Latar belakang',{t:'area',w:1,h:'ayat siap ikut jenis program, boleh ubah'})}
 ${fld('pengisian','Pengisian atau slot program',{t:'area',w:1,h:'satu baris satu slot'+(p?', kalau ada':'')})}</div></section>
-${p?`<section><h2>Sub program</h2><p class="note">Hanya kalau satu ppw ada beberapa program kecil, contohnya bagi helmet, makan percuma dan tukar minyak hitam. Setiap satu ada kos dan gambar sendiri. Kalau tak ada, langkau.</p><div id="sub"></div><button type="button" class="btn" data-add="sub">Tambah sub program</button></section>
+${p?`<section><h2>Sub program</h2><p class="note">Hanya kalau satu ppw ada beberapa program kecil, contohnya bagi helmet, makan percuma dan tukar minyak hitam. Setiap satu ada kos, tentatif dan gambar sendiri. Kalau tak ada, langkau.</p><div id="sub"></div><button type="button" class="btn" data-add="sub">Tambah sub program</button></section>
 <section><h2>Objektif</h2><p class="note">Tick yang berkaitan.</p>${ticks('obj',OBJ,S.obj)}<label for="objx">Objektif lain <small>satu baris satu objektif</small><textarea id="objx" data-s="objx"></textarea></label></section>
-<section><h2>Tentatif</h2><p class="note">Ubah masa dan aktiviti ikut program kau. Buang semua kalau tak perlu.</p><div id="tt"></div><button type="button" class="btn" data-add="tt">Tambah aktiviti</button></section>`
+${g?'':`<section><h2>Tentatif</h2><p class="note">Ubah masa dan aktiviti ikut program kau. Buang semua kalau tak perlu.</p><div id="tt"></div><button type="button" class="btn" data-add="tt">Tambah aktiviti</button></section>`}`
 :`<section><h2>Pelaksanaan dan gambar</h2><p class="note">Kalau ada beberapa sub program atau lokasi, tambah satu per satu. Setiap satu ada kos dan gambar sendiri.</p>${S.siri.length>1?`<div class="g" style="margin-bottom:14px">${fld('lokasi','Lokasi program',{w:1})}${fld('mula','Tarikh program',{t:'date'})}${fld('tamat','Tarikh tamat',{t:'date',h:'kalau lebih sehari'})}${fld('hadir','Jumlah hadir keseluruhan',{a:'inputmode="numeric"'})}</div>`:''}<div id="siri"></div><button type="button" class="btn" data-add="siri">Tambah sub program atau lokasi</button></section>`}
 <section><h2>${p?'Bajet':'Perbelanjaan sebenar'}</h2><p class="note">${g?'Dikira sendiri daripada kos setiap sub program di atas.':'Lima kategori umum dah siap. Ubah atau tambah kalau perlu.'}</p>
 ${p?g?'':`<div class="auto"><label for="target">Jumlah dana nak mohon (RM)<input id="target" inputmode="decimal" data-f="target"></label><button type="button" class="btn" id="bahagi">Bahagi automatik</button></div>`:`<div class="g" style="margin-bottom:14px">${fld('dana','Dana yang diterima (RM)',{a:'inputmode="decimal"'})}</div>`}
@@ -125,8 +125,8 @@ ${p?`<section><h2>Dokumen wajib</h2><p class="note">Dua-dua akan diselit selepas
 function senarai(){
   if($('tt'))$('tt').innerHTML=S.tt.map((r,i)=>`<div class="row tt"><input id="tt${i}a" data-l="tt.${i}.0" aria-label="Masa" value="${esc(r[0])}"><input id="tt${i}b" data-l="tt.${i}.1" aria-label="Aktiviti" value="${esc(r[1])}"><button type="button" class="x" data-del="tt.${i}" aria-label="Buang aktiviti">×</button></div>`).join('');
   if($('sub'))$('sub').innerHTML=S.sub.map((r,i)=>{const t=(k,l,o='',h='')=>`<label for="sb${i}${k}">${l}${h?` <small>${h}</small>`:''}<input id="sb${i}${k}" data-l="sub.${i}.${k}" value="${esc(r[k])}" ${o}></label>`,a=(k,l,h)=>`<label class="w" for="sb${i}${k}">${l} <small>${h}</small><textarea id="sb${i}${k}" data-l="sub.${i}.${k}">${esc(r[k])}</textarea></label>`;
-    return `<div class="siri"><header>Sub program ${i+1}<button type="button" class="x" data-del="sub.${i}" aria-label="Buang sub program ${i+1}">×</button></header><div class="g"><div class="w">${t('nama','Nama sub program','','contoh: Beri helmet percuma')}</div>${t('kos','Kos (RM)','inputmode="decimal" class="amt"')}${t('kira','Kiraan kos','','kalau ada, contoh: 50 helmet x RM20')}${a('terang','Apa yang dibuat?','kalau nak terangkan lagi')}</div><div style="height:14px"></div>${up('foto'+r.id,'Gambar','contoh gambar helmet. JPG atau PNG',1)}
-<details ${r.tarikh||r.tamat||r.lokasi||r.sasaran||r.tt?'open':''}><summary>Tarikh, lokasi atau tentatif berbeza</summary><div class="g">${t('tarikh','Tarikh','type="date"')}${t('tamat','Tarikh tamat','type="date"','kalau lebih sehari')}${t('lokasi','Lokasi')}${t('sasaran','Peserta')}${a('tt','Tentatif','satu baris satu aktiviti, contoh: 9.00 pagi - Pendaftaran')}</div></details></div>`}).join('');
+    return `<div class="siri"><header>Sub program ${i+1}<button type="button" class="x" data-del="sub.${i}" aria-label="Buang sub program ${i+1}">×</button></header><div class="g"><div class="w">${t('nama','Nama sub program','','contoh: Beri helmet percuma')}</div>${t('kos','Kos (RM)','inputmode="decimal" class="amt"')}${t('kira','Kiraan kos','','kalau ada, contoh: 50 helmet x RM20')}${a('terang','Apa yang dibuat?','kalau nak terangkan lagi')}</div><h3>Tentatif</h3>${r.tt.map((x,j)=>`<div class="row tt"><input id="sb${i}m${j}" data-l="sub.${i}.tt.${j}.0" aria-label="Masa" placeholder="9.00 pagi" value="${esc(x[0])}"><input id="sb${i}k${j}" data-l="sub.${i}.tt.${j}.1" aria-label="Aktiviti" placeholder="Aktiviti" value="${esc(x[1])}"><button type="button" class="x" data-del="subtt.${i}.${j}" aria-label="Buang aktiviti">×</button></div>`).join('')}<button type="button" class="btn" data-add="subtt.${i}">Tambah aktiviti</button><div style="height:14px"></div>${up('foto'+r.id,'Gambar','contoh gambar helmet. JPG atau PNG',1)}
+<details ${r.tarikh||r.tamat||r.lokasi||r.sasaran?'open':''}><summary>Tarikh, lokasi atau peserta berbeza</summary><div class="g">${t('tarikh','Tarikh','type="date"')}${t('tamat','Tarikh tamat','type="date"','kalau lebih sehari')}${t('lokasi','Lokasi')}${t('sasaran','Peserta')}</div></details></div>`}).join('');
   if($('siri'))$('siri').innerHTML=S.siri.map((r,i)=>`<div class="siri"><header>${S.siri.length>1?'Sub program atau lokasi '+(i+1):'Pelaksanaan'}${S.siri.length>1?`<button type="button" class="x" data-del="siri.${i}" aria-label="Buang lokasi">×</button>`:''}</header><div class="g"><label class="w">Nama sub program <small>kalau ada</small><input id="sr${i}x" data-l="siri.${i}.nama" value="${esc(r.nama)}"></label><label class="w">Tempat${S.siri.length>1?' <small>kalau berbeza</small>':''}<input id="sr${i}l" data-l="siri.${i}.lokasi" value="${esc(r.lokasi)}"></label><label>Tarikh<input type="date" id="sr${i}t" data-l="siri.${i}.tarikh" value="${esc(r.tarikh)}"></label><label>${S.siri.length>1?'Jumlah penerima atau hadir <small>kalau ada</small>':'Jumlah hadir'}<input inputmode="numeric" id="sr${i}h" data-l="siri.${i}.hadir" value="${esc(r.hadir)}"></label><label class="w">Apa yang berlaku? <small>pemerhatian ringkas</small><textarea id="sr${i}n" data-l="siri.${i}.nota">${esc(r.nota)}</textarea></label></div>${S.siri.length>1?`<div class="g" style="margin-top:14px"><label>Kos sebenar (RM)<input id="sr${i}kos" class="amt" inputmode="decimal" data-l="siri.${i}.kos" value="${esc(r.kos)}"></label><label>Kiraan kos <small>kalau ada</small><input id="sr${i}kira" data-l="siri.${i}.kira" value="${esc(r.kira)}"></label></div>`:''}<div style="height:14px"></div>${up('foto'+r.id,'Gambar','JPG atau PNG, boleh pilih banyak sekali',1)}</div>`).join('');
   if($('siri')||$('sub'))(S.mode==='ppw'?S.sub:S.siri).forEach(r=>{foto(r);fail('foto'+r.id)});
   const k=S.mode==='ppw'?'a':'s',g=kump(k).length;
@@ -183,6 +183,7 @@ function semak(){
     if(f.tamat&&f.mula&&f.tamat<f.mula)e.push(['tamat','Tarikh tamat lebih awal daripada tarikh mula']);
     if(S.sub.length===1)e.push(['sb0nama','Sub program kena ada sekurang-kurangnya dua. Kalau satu je, buang sub program tu']);
     S.sub.forEach((r,i)=>{if(!r.nama.trim())e.push([`sb${i}nama`,`Nama, sub program ${i+1}`]);
+      if(!r.tt.some(x=>x[1].trim()))e.push([r.tt.length?`sb${i}k0`:`sb${i}nama`,`Tentatif, ${r.nama.trim()||'sub program '+(i+1)}`]);
       if(r.tamat&&r.tarikh&&r.tamat<r.tarikh)e.push([`sb${i}tamat`,`Tarikh tamat sub program ${i+1} lebih awal daripada tarikh mula`]);
     });
     if(!S.obj.length&&!baris(S.objx).length)e.push(['objx','Tick sekurang-kurangnya satu objektif']);
@@ -249,14 +250,14 @@ const senaraiAyat=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' dan '+a.at
 const tentatif=r=>jadual([110,'*'],[[W('Masa'),W('Aktiviti')],...r]);
 function subPdf(n){
   return [par(`Program ini merangkumi ${S.sub.length} sub program seperti berikut:`),...S.sub.flatMap((r,i)=>{
-    const t=baris(r.tt).map(x=>{const m=/^(\d{1,2}(?:[.:]\d{2})?\s*(?:pagi|tengah ?hari|petang|malam|am|pm)?(?:\s*[–-]\s*\d{1,2}(?:[.:]\d{2})?\s*(?:pagi|tengah ?hari|petang|malam|am|pm)?)?)\s*[–:-]?\s+(.+)$/i.exec(x);return m?[m[1].trim(),B(m[2])]:['',B(x)]});
+    const t=r.tt.filter(x=>x[1].trim()).map(x=>[x[0],B(x[1])]),tb=t.length?[tentatif(t)]:[],muat1=t.length<10;
     return [...blok(`${n}.${i+1} ${r.nama.trim()}`,[...(r.terang.trim()?[par(titik(r.terang))]:[]),
-      ul([kosB(r),...(r.tarikh?[butir('Tarikh',julat(r.tarikh,r.tamat))]:[]),...(r.lokasi.trim()?[butir('Lokasi',r.lokasi)]:[]),...(r.sasaran.trim()?[butir('Peserta',r.sasaran)]:[])])],r),...(t.length?[tentatif(t)]:[])]})];
+      ul([kosB(r),...(r.tarikh?[butir('Tarikh',julat(r.tarikh,r.tamat))]:[]),...(r.lokasi.trim()?[butir('Lokasi',r.lokasi)]:[]),...(r.sasaran.trim()?[butir('Peserta',r.sasaran)]:[])]),...(muat1?tb:[])],r),...(muat1?[]:tb)]})];
 }
 function docPpw(){
   const f=S.f,J=jum('a'),d='RM '+rm(J),T=julat(f.mula,f.tamat),prog=f.program.trim(),ngo=f.ngo.trim();
   const rows=belanja('a').map((b,i)=>[String(i+1),{stack:[B(b.n),...(b.d.trim()?[{text:'('+b.d.trim()+')',margin:[0,3,0,0]}]:[])]},{text:rm(b.v),alignment:'right'}]);
-  const sb=S.sub.length,tt=S.tt.filter(r=>r[1].trim()).map(r=>[r[0],B(r[1])]),sl=slot();
+  const sb=S.sub.length,tt=(sb?[]:S.tt).filter(r=>r[1].trim()).map(r=>[r[0],B(r[1])]),sl=slot();
   let n=0;const h=t=>H(`${++n}.0 ${t}`);
   const surat=[logo('right'),
     ...(f.rujukan?.trim()?[{text:[B('Rujukan Kami'),' : '+f.rujukan]}]:[]),{text:[B('Tarikh'),' : '+tkh(f.tdoc)],margin:[0,0,0,14]},
@@ -365,7 +366,7 @@ form.addEventListener('input',e=>{const t=e.target,d=t.dataset;t.classList.remov
   if(d.f){const lama=S.f.jenis;S.f[d.f]=t.value;if(d.f==='jenis'&&(!S.f.latar.trim()||S.f.latar===JENIS[lama][1]))$('latar').value=S.f.latar=JENIS[t.value][1]}
   else if(d.s)S[d.s]=t.value;
   else if(d.tick)S[d.tick]=[...form.querySelectorAll(`[data-tick=${d.tick}]:checked`)].map(x=>x.value);
-  else if(d.l){const [a,i,k]=d.l.split('.');S[a][i][k]=t.value}
+  else if(d.l){const a=d.l.split('.'),z=a.pop();a.reduce((o,k)=>o[k],S)[z]=t.value}
   else return;
   simpan();kira()});
 form.addEventListener('change',e=>{const t=e.target;if(t.dataset.up){const fs=[...t.files];t.value='';terima(t.dataset.up,fs)}
@@ -373,6 +374,8 @@ form.addEventListener('change',e=>{const t=e.target;if(t.dataset.up){const fs=[.
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
   if(t.id==='lagi')return void cubaTurun();
   if(d.go){const x=$(d.go),dt=x?.closest('details');if(dt)dt.open=true;x?.scrollIntoView({block:'center'});x?.focus({preventScroll:true});return}
+  const st=(d.add||d.del||'').split('.');
+  if(st[0]==='subtt'){const a=S.sub[st[1]].tt;if(d.add)a.push(['','']);else a.splice(st[2],1);simpan();senarai();kira();if(d.add)$(`sb${st[1]}m${a.length-1}`).focus();return}
   if(t.id==='bahagi'){const c=sen(S.f.target);if(!c){$('target').focus();return}agih(c,S.bajet.map(b=>b.w)).forEach((v,i)=>S.bajet[i].a=rm(v))}
   else if(d.add)({sub:()=>{if(!S.sub.length)S.sub.push(SUB());S.sub.push(SUB())},tt:()=>S.tt.push(['','']),siri:()=>{const x=S.siri[0];if(S.siri.length===1){S.f.lokasi||=x.lokasi;S.f.mula||=x.tarikh;S.f.hadir||=x.hadir}S.siri.push(SIRI())},bj:()=>S.bajet.push({n:'',d:'',a:'',s:'',w:10})})[d.add]();
   else if(d.del){const [a,i]=d.del.split('.'),[x]=S[a].splice(i,1);

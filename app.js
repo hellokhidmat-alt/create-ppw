@@ -79,7 +79,8 @@ const baris = s => (s||'').split('\n').map(x=>x.trim()).filter(Boolean);
 // ---------- Simpan draf ----------
 const KEY='ppw-laporan-v1';
 let S = KOSONG();
-const F = {logo:[], sign:[], bank:[], sijil:[]};
+const F = {logo:[], sign:[], bank:[], sijil:[], resit:[]};
+const BOLEHPDF=['bank','sijil','resit'];
 const foto = r => F['foto'+r.id]??=[];
 const muat = d => {if(d&&d.f){const k=KOSONG();S={...k,...d,f:{...k.f,...d.f}};const lama=x=>{if(x.b&&!x.kos){const t=x.b.reduce((n,v)=>n+(sen(v)||0),0);x.kos=t?rm(t):''}delete x.b;if(typeof x.tt==='string'){x.tt=baris(x.tt).map(l=>{const m=/^(\d[\d.:]*\s*(?:pagi|tengah hari|petang|malam)?)\s*[–:-]?\s+(.+)$/i.exec(l);return m?[m[1].trim(),m[2]]:['',l]});if(!x.tt.length)x.tt=SUB().tt}return x};S.siri=S.siri.map(x=>lama(SIRI(x)));S.sub=S.sub.map(x=>lama({...SUB(),...x}))}};
 const bersih = () => {const c=JSON.parse(JSON.stringify(S));delete c.f.noakaun;return c};
@@ -87,7 +88,7 @@ function simpan(){try{localStorage.setItem(KEY,JSON.stringify(bersih()))}catch{}
 
 // ---------- Borang ----------
 const fld = (id,l,o={}) => `<label class="${o.w?'w':''}" for="${id}">${l}${o.h?` <small>${o.h}</small>`:''}${o.t==='area'?`<textarea id="${id}" data-f="${id}"></textarea>`:o.opt?`<select id="${id}" data-f="${id}">${o.opt}</select>`:`<input id="${id}" data-f="${id}" type="${o.t||'text'}" ${o.a||''}>`}</label>`;
-const up = (k,l,h,many) => `<div class="up" id="up-${k}"><label for="fl-${k}">${l} <small>${h}</small></label><input type="file" id="fl-${k}" data-up="${k}" accept="image/jpeg,image/png,image/webp${k==='bank'||k==='sijil'?',application/pdf':''}" ${many?'multiple':''}><p class="err" id="er-${k}" hidden></p><ul id="ls-${k}"></ul></div>`;
+const up = (k,l,h,many) => `<div class="up" id="up-${k}"><label for="fl-${k}">${l} <small>${h}</small></label><input type="file" id="fl-${k}" data-up="${k}" accept="image/jpeg,image/png,image/webp${BOLEHPDF.includes(k)?',application/pdf':''}" ${many?'multiple':''}><p class="err" id="er-${k}" hidden></p><ul id="ls-${k}"></ul></div>`;
 const ticks = (nm,src,sel) => Object.entries(src).map(([k,v])=>`<label class="tick"><input type="checkbox" id="${nm}-${k}" data-tick="${nm}" value="${k}" ${sel.includes(k)?'checked':''}><span>${Array.isArray(v)?`<b>${v[0]}</b>${S.mode==='ppw'?v[1]:v[2]}`:v}</span></label>`).join('');
 
 function lukis(){
@@ -117,7 +118,7 @@ ${p?`<section><h2>Akaun bank</h2><p class="note">Pastikan sama dengan bank state
 <section><h2>${p?'Orang untuk dihubungi dan tandatangan':'Disediakan oleh'}</h2><div class="g" style="margin:12px 0 14px">
 ${p?fld('hubungi','Nama untuk dihubungi',{w:1})+fld('tel','No. telefon',{t:'tel'})+fld('emel','E-mel',{t:'email'}):''}${fld('ttd',p?'Nama penandatangan':'Nama penyedia')}${fld('jawatan','Jawatan')}</div>
 ${p?up('sign','Gambar tandatangan','Kalau tiada, ruang dikosongkan untuk sign sendiri.'):''}</section>
-${p?`<section><h2>Dokumen wajib</h2><p class="note">Dua-dua akan diselit selepas surat, sebelum kertas kerja.</p>`+up('bank','Bank statement','PDF atau gambar',1)+up('sijil','Sijil pendaftaran NGO','PDF atau gambar',1)+'</section>':''}`;
+${p?`<section><h2>Dokumen wajib</h2><p class="note">Dua-dua akan diselit selepas surat, sebelum kertas kerja.</p>`+up('bank','Bank statement','PDF atau gambar',1)+up('sijil','Sijil pendaftaran NGO','PDF atau gambar',1)+'</section>':`<section><h2>Resit</h2><p class="note">Keluar di muka surat paling akhir. Kalau tak upload, satu muka kosong disediakan untuk tampal resit.</p>${up('resit','Resit perbelanjaan','PDF atau gambar, boleh pilih banyak sekali',1)}</section>`}`;
   document.querySelectorAll('[data-f]').forEach(e=>e.value=S.f[e.dataset.f]??'');
   document.querySelectorAll('[data-s]').forEach(e=>e.value=S[e.dataset.s]);
   senarai();Object.keys(F).forEach(fail);kira();
@@ -157,7 +158,7 @@ async function terima(k,files){
   for(const f of files){
     try{
       if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
-        if(k!=='bank'&&k!=='sijil'){er.push(`${f.name}: guna JPG atau PNG.`);continue}
+        if(!BOLEHPDF.includes(k)){er.push(`${f.name}: guna JPG atau PNG.`);continue}
         const b=await f.arrayBuffer();let d;
         try{d=await PDFLib.PDFDocument.load(b)}catch(e){er.push(/encrypt/i.test(e.message)?`${f.name} berkunci dengan password. Buka fail tu, screenshot, lepas tu upload gambarnya.`:`${f.name} tak boleh dibaca. Cuba upload gambarnya.`);continue}
         F[k].push({name:f.name,pdf:b,pages:d.getPageCount()});
@@ -244,7 +245,7 @@ const kosB=r=>butir('Kos','RM '+rm(sen(r.kos))+(r.kira.trim()?` (${r.kira.trim()
 const blok=(tajuk,isi,r)=>{const a=foto(r),im=a.length===1?[{image:a[0].img,fit:[300,165],alignment:'center',margin:[0,0,0,12]}]:grid(a);
   return [{unbreakable:true,stack:[{text:tajuk,bold:true,fontSize:11.5,color:NAVY,margin:[0,6,0,6]},...isi,...im.slice(0,1)]},...im.slice(1)]};
 // Gambar di bawah sub program: dua sebaris
-const grid=a=>{const o=[];for(let i=0;i<a.length;i+=2)o.push({unbreakable:true,columnGap:9,margin:[0,0,0,9],columns:[a[i],a[i+1]].map(p=>p?{width:236,image:p.img,fit:[236,190],alignment:'center'}:{width:236,text:''})});return o};
+const grid=(a,t=190)=>{const o=[];for(let i=0;i<a.length;i+=2)o.push({unbreakable:true,columnGap:9,margin:[0,0,0,9],columns:[a[i],a[i+1]].map(p=>p?{width:236,image:p.img,fit:[236,t],alignment:'center'}:{width:236,text:''})});return o};
 
 const senaraiAyat=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' dan '+a.at(-1);
 const tentatif=r=>jadual([110,'*'],[[W('Masa'),W('Aktiviti')],...r]);
@@ -302,7 +303,10 @@ function docLap(){
     ...(beza?[par(beza>0?'Baki dana ialah sebanyak ':'Perbelanjaan sebenar melebihi dana yang diterima sebanyak ',B('RM '+rm(Math.abs(beza))),'.')]:[]),
     ...(byk?[]:[{...H('6.0 LAMPIRAN: DOKUMENTASI BERGAMBAR'),pageBreak:'before'},...gb]),
     {...H(byk?'6.0 PENUTUP':'7.0 PENUTUP'),...(gb.length&&gb.length%2===0?{pageBreak:'before'}:{})},par(`${ngo} merakamkan setinggi-tinggi penghargaan kepada pihak ${f.agensi} atas kelulusan dana dan kepercayaan yang diberikan. Kami berharap kerjasama ini dapat diteruskan bagi program yang memberi manfaat kepada masyarakat pada masa hadapan.`),
-    {unbreakable:true,stack:['Disediakan oleh:',{...B(f.ttd),margin:[0,4,0,0]},...(f.jawatan?.trim()?[f.jawatan]:[]),ngo]}];
+    {unbreakable:true,stack:['Disediakan oleh:',{...B(f.ttd),margin:[0,4,0,0]},...(f.jawatan?.trim()?[f.jawatan]:[]),ngo]},
+    // Resit sentiasa di muka paling akhir
+    {...H(`${byk?7:8}.0 LAMPIRAN: RESIT PERBELANJAAN`),headlineLevel:undefined,pageBreak:'before'},...grid(F.resit.filter(x=>x.img),325),
+    ...(F.resit.some(x=>x.pdf)?[{text:'Resit dalam fail PDF: '+F.resit.filter(x=>x.pdf).map(x=>x.name.replace(new RegExp(OKCH,'g'),'')).join(', '),margin:[0,4,0,0]}]:[])];
 }
 async function buat(){
   const {PDFDocument,StandardFonts,rgb}=PDFLib,p=S.mode==='ppw';
@@ -322,10 +326,10 @@ async function buat(){
     }
     const kk=await jana(dua);(await doc.copyPages(kk,kk.getPageIndices())).forEach(q=>doc.addPage(q));
   }
+  else for(const x of F.resit)if(x.pdf){const s=await PDFDocument.load(x.pdf);(await doc.copyPages(s,s.getPageIndices())).forEach(q=>doc.addPage(q))}
   return {blob:new Blob([await doc.save()],{type:'application/pdf'}),pages:doc.getPageCount()};
 }
 let siap=null;
-// Simpan kandungan masa PDF dibuat, supaya Word sama dengan PDF
 function untukWord(){
   const ukur=new Map(Object.values(F).flat().filter(x=>x.img).map(x=>[x.img,x]));
   if(S.mode!=='ppw')return {ukur,bahagian:[{isi:docLap(),saiz:10.5}]};
@@ -334,22 +338,23 @@ function untukWord(){
 }
 const skrip=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{e.remove();no(Error(u))};document.head.append(e)});
 async function word(){
-  const w=$('mword'),b=$('word');b.disabled=true;w.className='';w.textContent='Tengah siapkan Word…';
-  try{if(!window.docx)await skrip('vendor/docx.js');if(!window.buatWord)await skrip('word.js');
-    siap.docx??=await buatWord(siap.word.bahagian,siap.word.ukur);
-    const ok=await turun(siap.docx,siap.nama.replace(/\.pdf$/,'.docx'));
+  if(ralat())return;
+  const w=$('mword'),b=$('word');b.disabled=true;w.className='note';w.textContent='Tengah siapkan Word…';
+  try{if(!window.docx)await skrip('vendor/docx.js');if(!window.buatWord)await skrip('word.js?v=9');
+    const x=untukWord(),ok=await turun(await buatWord(x.bahagian,x.ukur),nama('docx'));
     w.innerHTML=ok?'<b>Word dah siap.</b> Nak guna Google Docs? Upload fail tu ke Google Drive, lepas tu buka dengan Google Docs.':'Word dah siap tapi belum disimpan.';
   }catch(e){console.error(e);w.className='err';w.textContent='Word tak jadi. Semak internet dan cuba lagi.'}
   b.disabled=false;
 }
-async function turun(data=siap.blob,nama=siap.nama){
+const nama=x=>`${S.mode==='ppw'?'PPW':'Laporan'} - ${S.f.program.replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,90)}.${x}`;
+async function turun(data=siap.blob,fail=siap.nama){
   if(window.claude?.use){
     const d=await window.claude.use('downloads');
     if(!d)throw Error('PDF dah siap, tapi page ni tak boleh simpan fail untuk kau di sini. Minta link awam daripada pemilik borang.');
-    try{await d.save({filename:nama,data})}catch(e){if(e.code==='declined')return false;throw Error(e.code==='host_unavailable'?'App ni tak boleh simpan fail. Buka link dalam browser.':'PDF tak dapat disimpan. Cuba tekan Muat turun sekali lagi.')}
+    try{await d.save({filename:fail,data})}catch(e){if(e.code==='declined')return false;throw Error(e.code==='host_unavailable'?'App ni tak boleh simpan fail. Buka link dalam browser.':'PDF tak dapat disimpan. Cuba tekan Muat turun sekali lagi.')}
     return true;
   }
-  const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=nama;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return true;
+  const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=fail;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return true;
 }
 function hantar(){
   const t=`Salam, saya nak hantar ${S.mode==='ppw'?'ppw':'laporan'} ${S.f.program.trim()} daripada ${S.f.ngo.trim()}.`,q=encodeURIComponent(t);
@@ -360,14 +365,20 @@ function hantar(){
 async function cubaTurun(){
   const m=$('msg');
   let t;try{t=await turun()?`<b>Siap, ${siap.pages} muka surat.</b> Baca sekali sebelum hantar.`:'PDF dah siap tapi belum disimpan.'}catch(e){t=`<p class="err">${esc(e.message)}</p>`}
-  m.innerHTML=t+`<br><button type="button" class="btn" id="lagi" style="margin-top:10px">Muat turun PDF</button>
-<button type="button" class="btn" id="word" style="margin-top:10px">Word / Google Docs</button><p id="mword" style="margin:8px 0 0">Guna Word kalau nak edit ayat.</p>${hantar()}`;
+  m.innerHTML=t+`<br><button type="button" class="btn" id="lagi" style="margin-top:10px">Muat turun PDF</button>${hantar()}`;
 }
+function ralat(){
+  const e=semak(),m=$('msg');document.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));$('mword').textContent=NOTA;$('mword').className='note';
+  if(e.length){e.forEach(([i])=>$(i)?.classList.add('bad'));m.innerHTML=`<p class="err">Ada ${e.length} benda belum lengkap:</p><ul>${e.map(([i,t])=>`<li><button type="button" class="l" data-go="${i}">${esc(t)}</button></li>`).join('')}</ul>`}
+  else if(m.querySelector('.err'))m.textContent='';
+  return e.length>0;
+}
+const NOTA='Pilih Word kalau nak edit ayat lepas ni.';
+$('word').onclick=word;
 $('go').onclick=async()=>{
-  const e=semak(),m=$('msg');document.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));
-  if(e.length){e.forEach(([i])=>$(i)?.classList.add('bad'));m.innerHTML=`<p class="err">Ada ${e.length} benda belum lengkap:</p><ul>${e.map(([i,t])=>`<li><button type="button" class="l" data-go="${i}">${esc(t)}</button></li>`).join('')}</ul>`;return}
+  const m=$('msg');if(ralat())return;
   $('go').disabled=true;m.textContent='Tengah siapkan PDF…';
-  try{const r=await buat();siap={...r,word:untukWord(),nama:`${S.mode==='ppw'?'PPW':'Laporan'} - ${S.f.program.replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,90)}.pdf`};await cubaTurun()}
+  try{const r=await buat();siap={...r,nama:nama('pdf')};await cubaTurun()}
   catch(x){console.error(x);m.innerHTML=`<p class="err">PDF tak jadi. Cuba lagi, dan semak internet kau.</p>`}
   $('go').disabled=false;
 };
@@ -391,7 +402,6 @@ form.addEventListener('change',e=>{const t=e.target;if(t.dataset.up){const fs=[.
   else if(t.classList.contains('amt')||t.id==='target'||t.id==='dana'){const c=sen(t.value);if(c){t.value=rm(c);t.dispatchEvent(new Event('input',{bubbles:true}))}}});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
   if(t.id==='lagi')return void cubaTurun();
-  if(t.id==='word')return void word();
   if(d.go){const x=$(d.go),dt=x?.closest('details');if(dt)dt.open=true;x?.scrollIntoView({block:'center'});x?.focus({preventScroll:true});return}
   const st=(d.add||d.del||'').split('.');
   if(st[0]==='subtt'){const a=S.sub[st[1]].tt;if(d.add)a.push(['','']);else a.splice(st[2],1);simpan();senarai();kira();if(d.add)$(`sb${st[1]}m${a.length-1}`).focus();return}

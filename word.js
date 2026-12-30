@@ -26,7 +26,7 @@ window.buatWord=async(bahagian,ukur)=>{
     if(n.ul||n.ol){const a=n.ul||n.ol,id=n.ol?++nombor:0;return a.map((x,i)=>{const o=typeof x==='object'?x:{text:x};return new D.Paragraph({children:runs(o,{saiz:h.saiz}),alignment:rata[o.alignment],spacing:{line:g0,lineRule:D.LineRuleType.AUTO,after:i===a.length-1?(n.margin?.[3]||0)*PT:0},keepNext:!!g.lekat,...(n.ol?{numbering:{reference:'senarai',level:0,instance:id}}:{bullet:{level:0}})})})}
     if(n.table)return jadual(n,h);
     if(n.image)return [new D.Paragraph({...sm,children:[gambar(n)]})];
-    if(n.columns)return [new D.Paragraph({...sm,children:n.columns.filter(c=>c.image).flatMap((c,i)=>[...(i?[new D.TextRun('  ')]:[]),gambar({...c,fit:[230,185]})])})];
+    if(n.columns)return [new D.Paragraph({...sm,children:n.columns.filter(c=>c.image).flatMap((c,i)=>[...(i?[new D.TextRun('  ')]:[]),gambar({...c,fit:[230,c.fit[1]-5]})])})];
     if(n.canvas)return [new D.Paragraph({spacing:{line:g0,lineRule:D.LineRuleType.AUTO},keepNext:!!g.lekat,children:runs('_'.repeat(34),h)})];
     return [new D.Paragraph({...sm,heading:n.headlineLevel?D.HeadingLevel.HEADING_2:undefined,children:runs(n,h)})];
   }

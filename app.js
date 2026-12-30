@@ -17,6 +17,8 @@ const OBJ = {
   jaring: 'Mewujudkan jaringan kerjasama antara komuniti, NGO dan agensi berkaitan.',
   padu: 'Mengeratkan perpaduan antara masyarakat pelbagai latar belakang.'
 };
+// Ke mana PDF dihantar (nombor WhatsApp bermula 60)
+const HANTAR = {nama:'Farisah', wa:'601120849918', papar:'011-2084 9918', emel:'hellokhidmat@gmail.com'};
 // id: [tajuk, ayat ppw (jangkaan), ayat laporan (dah berlaku)]
 const IMPAK = {
   tahu: ['Pengetahuan bertambah', 'Peserta lebih faham dan peka terhadap isu serta maklumat yang disampaikan.', 'Peserta mendapat pendedahan dan kefahaman yang lebih baik tentang isu serta maklumat yang disampaikan.'],
@@ -289,10 +291,16 @@ async function turun(){
   }
   const a=document.createElement('a');a.href=URL.createObjectURL(siap.blob);a.download=siap.nama;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return true;
 }
+function hantar(){
+  const t=`Salam, saya nak hantar ${S.mode==='ppw'?'ppw':'laporan'} ${S.f.program.trim()} daripada ${S.f.ngo.trim()}.`,q=encodeURIComponent(t);
+  return `<div class="send"><b>Hantar PDF tu kepada kami</b><p>Simpan PDF dulu, lepas tu attach sendiri dalam WhatsApp atau e-mel.</p>
+<a class="btn go" target="_blank" rel="noopener" href="https://wa.me/${HANTAR.wa}?text=${q}">WhatsApp ${HANTAR.nama}</a><p>${HANTAR.papar}</p>
+<a class="btn" href="mailto:${HANTAR.emel}?subject=${encodeURIComponent(siap.nama.replace(/\.pdf$/,''))}&body=${q}">Hantar guna e-mel</a><p>${HANTAR.emel}</p></div>`;
+}
 async function cubaTurun(){
   const m=$('msg');
   let t;try{t=await turun()?`<b>Siap, ${siap.pages} muka surat.</b> Baca sekali sebelum hantar.`:'PDF dah siap tapi belum disimpan.'}catch(e){t=`<p class="err">${esc(e.message)}</p>`}
-  m.innerHTML=t+`<br><button type="button" class="btn" id="lagi" style="margin-top:10px">Muat turun PDF</button>`;
+  m.innerHTML=t+`<br><button type="button" class="btn" id="lagi" style="margin-top:10px">Muat turun PDF</button>${hantar()}`;
 }
 $('go').onclick=async()=>{
   const e=semak(),m=$('msg');document.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));

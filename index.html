@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ms"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Borang ppw dan laporan</title>
+<meta name="claude:search" content="Borang untuk siapkan kertas kerja permohonan dana (surat, kertas kerja, bajet, bank statement, sijil NGO) dan laporan penutup program bergambar. Orang isi maklumat, tick objektif dan impak, upload dokumen, dan dapat satu PDF. Reka bentuk biru dan hitam KHIDMAT. Juga dikenali sebagai paperwork generator, proposal generator.">
+<link rel="icon" href="khidmat.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101416);--ink:light-dark(#1d2427,#eef2f4);--mut:light-dark(#566267,#a3b0b6);--line:light-dark(#c9d2d6,#3a464b);--soft:light-dark(#f1f4f5,#1a2023);--blue:#1f6fb2;--link:light-dark(#1f6fb2,#7dbdf0);--bad:light-dark(#b3261e,#ff9b93);--ok:light-dark(#1f6fb2,#7dbdf0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+.in{max-width:1160px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--blue);color:#fff}
+header .in{padding-top:28px}
+.lg{background:#fff;display:inline-block;padding:9px 14px;border-radius:4px}.lg img{display:block;height:26px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:800;font-stretch:112%;margin:18px 0 8px;text-wrap:balance}
+header p{margin:0 0 22px;max-width:60ch}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;max-width:270px;border:0;border-radius:6px 6px 0 0;padding:13px 16px;font:700 17px/1.2 Archivo,Arial;background:#134d80;color:#fff;cursor:pointer;text-align:start}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:48px;padding-block:32px 80px}
+section{padding-bottom:32px;margin-bottom:28px;border-bottom:1px solid var(--line)}
+h2{font-size:23px;line-height:1.2;font-weight:750;margin:0 0 4px}
+h3{font-size:16px;margin:20px 0 6px}
+.note{color:var(--mut);font-size:15px;margin:0 0 14px}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}.w{grid-column:1/-1}
+label{display:block;font-weight:600;font-size:15px}
+label small{font-weight:400;color:var(--mut);font-size:14px}
+input,textarea,select{width:100%;margin-top:5px;font:16px/1.4 Archivo,Arial;color:var(--ink);background:var(--bg);border:1px solid light-dark(#8b989e,#5c6b71);border-radius:5px;padding:10px 11px;min-height:44px}
+textarea{resize:vertical;field-sizing:content;min-height:84px}
+:focus-visible{outline:3px solid light-dark(#7dbdf0,#fff);outline-offset:1px}
+.bad{border-color:var(--bad);border-width:2px}
+.btn{font:650 16px/1.2 Archivo,Arial;border:1px solid light-dark(#8b989e,#5c6b71);background:var(--bg);color:var(--ink);border-radius:5px;padding:11px 15px;min-height:44px;cursor:pointer}
+.go{background:var(--blue);color:#fff;border-color:var(--blue);width:100%;font-size:18px;padding:15px}
+.go:disabled{opacity:.6}
+.x{font-size:22px;border:0;background:none;color:var(--mut);width:44px;height:44px;cursor:pointer;flex:none;padding:0}
+.tick{display:flex;gap:11px;align-items:flex-start;font-weight:400;padding:9px 0;min-height:44px;font-size:16px;cursor:pointer}
+.tick input{width:22px;height:22px;min-height:0;margin:1px 0 0;flex:none;accent-color:var(--blue)}
+.tick b{display:block}
+.row{display:grid;gap:8px;align-items:start;margin-bottom:10px}
+.row input,.row textarea{margin:0}
+.tt{grid-template-columns:156px minmax(0,1fr) 44px}
+.bj{grid-template-columns:minmax(0,1fr) 150px 44px;padding:12px 0;border-top:1px solid var(--line);margin:0}
+.bj textarea{grid-column:1;min-height:44px;font-size:15px}.bj .amt{text-align:end;font-variant-numeric:tabular-nums}
+.tot{display:flex;justify-content:space-between;gap:12px;background:var(--blue);color:#fff;font-weight:750;font-size:19px;padding:13px 15px;border-radius:5px;margin:8px 0 14px}
+.auto{display:flex;gap:10px;align-items:end;background:var(--soft);padding:14px;border-radius:5px;margin-bottom:14px}.auto label{flex:1}
+.siri{background:var(--soft);padding:14px;border-radius:5px;margin-bottom:12px}
+.siri header{all:unset;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.up{border:2px dashed light-dark(#8b989e,#5c6b71);border-radius:6px;padding:14px;margin-bottom:12px}
+.up input{border:0;padding:8px 0 0;background:none;font-size:15px}
+.up ul{list-style:none;margin:6px 0 0;padding:0}.up li{display:flex;align-items:center;gap:10px;font-size:15px;overflow-wrap:anywhere}.up li span{flex:1}
+.up img{width:76px;height:54px;object-fit:contain;border-radius:3px;background:#fff}
+.err{color:var(--bad);font-weight:600;font-size:15px;margin:6px 0 0}
+aside{position:sticky;top:20px;align-self:start}
+.paper{background:#fff;color:#111;aspect-ratio:210/250;padding:22px 24px;font:10px/1.45 Arial,sans-serif;box-shadow:0 0 0 1px #c9d2d6,8px 8px 0 var(--blue);margin:0 8px 26px 0;overflow:hidden}
+.paper img{display:block;max-width:90px;max-height:34px;margin:0 0 12px auto}
+.paper b{display:block}.paper .t{color:#2f4256;font-size:12px;margin:12px 0 6px;overflow-wrap:anywhere}
+.paper i{display:block;height:4px;background:#dfe5e8;margin:5px 0}
+.chk{list-style:none;padding:0;margin:0 0 18px;font-size:15px}
+.chk li{padding:4px 0 4px 28px;position:relative;color:var(--mut)}
+.chk li::before{content:"";position:absolute;left:0;top:7px;width:14px;height:14px;border:2px solid currentColor;border-radius:50%}
+.chk li.y{color:var(--ink)}.chk li.y::before{background:var(--ok);border-color:var(--ok)}
+#msg{margin-top:14px;font-size:15px}#msg ul{padding-left:20px;margin:6px 0}#msg button.l{all:unset;color:var(--link);text-decoration:underline;cursor:pointer;padding:4px 0}
+[hidden]{display:none!important}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);gap:0}aside{position:static}.paper{display:none}}
+@media(max-width:560px){.g{grid-template-columns:minmax(0,1fr)}.tt{grid-template-columns:128px minmax(0,1fr) 36px}.bj{grid-template-columns:minmax(0,1fr) 44px}.bj>*{grid-column:1}.bj .x{grid-column:2;grid-row:1}.auto{flex-direction:column;align-items:stretch}}
+</style></head><body>
+<header><div class="in"><span class="lg"><img src="khidmat.png" alt="KHIDMAT"></span>
+<h1>Siapkan ppw dan laporan</h1><p>Isi borang, upload dokumen, terus dapat satu PDF. Maklumat yang sama tak perlu isi dua kali.</p>
+<div class="tabs" role="tablist"><button role="tab" id="t-ppw">Paperwork (ppw)</button><button role="tab" id="t-lap">Laporan program</button></div></div></header>
+<main class="in"><form id="form" novalidate autocomplete="off"></form>
+<aside><div class="paper" aria-hidden="true" id="paper"></div><h2 style="margin-bottom:8px">Dah lengkap ke?</h2><ul class="chk" id="chk"></ul>
+<button class="btn go" id="go" type="button">Siapkan PDF</button><div id="msg" role="status"></div>
+<p class="note" style="margin-top:16px">Dokumen dan gambar diproses dalam telefon atau komputer ni sahaja, tak dihantar ke mana-mana. Draf tulisan disimpan di sini, kecuali no. akaun. Fail kena upload semula kalau page ditutup.</p>
+<button class="btn" id="clr" type="button">Kosongkan borang</button></aside></main>
+<script src="fonts.js" defer></script>
+<script src="vendor/pdfmake.min.js" defer></script>
+<script src="vendor/pdf-lib.min.js" defer></script>
+<script src="app.js" defer></script>
+</body></html>

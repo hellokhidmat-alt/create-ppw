@@ -325,14 +325,31 @@ async function buat(){
   return {blob:new Blob([await doc.save()],{type:'application/pdf'}),pages:doc.getPageCount()};
 }
 let siap=null;
-async function turun(){
+// Simpan kandungan masa PDF dibuat, supaya Word sama dengan PDF
+function untukWord(){
+  const ukur=new Map(Object.values(F).flat().filter(x=>x.img).map(x=>[x.img,x]));
+  if(S.mode!=='ppw')return {ukur,bahagian:[{isi:docLap(),saiz:10.5}]};
+  const [surat,kertas]=docPpw(),lamp=[['bank','LAMPIRAN A: PENYATA BANK'],['sijil','LAMPIRAN B: SIJIL PENDAFTARAN PERTUBUHAN']].flatMap(([k,tajuk])=>F[k].map(x=>x.pdf?{tajuk,nota:`Selitkan fail "${x.name}" di sini, atau guna salinan dalam PDF penuh.`}:{tajuk,imej:x.img}));
+  return {ukur,bahagian:[{isi:surat,saiz:10},...lamp,{isi:kertas,saiz:10.5}]};
+}
+const skrip=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{e.remove();no(Error(u))};document.head.append(e)});
+async function word(){
+  const w=$('mword'),b=$('word');b.disabled=true;w.className='';w.textContent='Tengah siapkan Word…';
+  try{if(!window.docx)await skrip('vendor/docx.js');if(!window.buatWord)await skrip('word.js');
+    siap.docx??=await buatWord(siap.word.bahagian,siap.word.ukur);
+    const ok=await turun(siap.docx,siap.nama.replace(/\.pdf$/,'.docx'));
+    w.innerHTML=ok?'<b>Word dah siap.</b> Nak guna Google Docs? Upload fail tu ke Google Drive, lepas tu buka dengan Google Docs.':'Word dah siap tapi belum disimpan.';
+  }catch(e){console.error(e);w.className='err';w.textContent='Word tak jadi. Semak internet dan cuba lagi.'}
+  b.disabled=false;
+}
+async function turun(data=siap.blob,nama=siap.nama){
   if(window.claude?.use){
     const d=await window.claude.use('downloads');
     if(!d)throw Error('PDF dah siap, tapi page ni tak boleh simpan fail untuk kau di sini. Minta link awam daripada pemilik borang.');
-    try{await d.save({filename:siap.nama,data:siap.blob})}catch(e){if(e.code==='declined')return false;throw Error(e.code==='host_unavailable'?'App ni tak boleh simpan fail. Buka link dalam browser.':'PDF tak dapat disimpan. Cuba tekan Muat turun sekali lagi.')}
+    try{await d.save({filename:nama,data})}catch(e){if(e.code==='declined')return false;throw Error(e.code==='host_unavailable'?'App ni tak boleh simpan fail. Buka link dalam browser.':'PDF tak dapat disimpan. Cuba tekan Muat turun sekali lagi.')}
     return true;
   }
-  const a=document.createElement('a');a.href=URL.createObjectURL(siap.blob);a.download=siap.nama;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return true;
+  const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=nama;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return true;
 }
 function hantar(){
   const t=`Salam, saya nak hantar ${S.mode==='ppw'?'ppw':'laporan'} ${S.f.program.trim()} daripada ${S.f.ngo.trim()}.`,q=encodeURIComponent(t);
@@ -343,13 +360,14 @@ function hantar(){
 async function cubaTurun(){
   const m=$('msg');
   let t;try{t=await turun()?`<b>Siap, ${siap.pages} muka surat.</b> Baca sekali sebelum hantar.`:'PDF dah siap tapi belum disimpan.'}catch(e){t=`<p class="err">${esc(e.message)}</p>`}
-  m.innerHTML=t+`<br><button type="button" class="btn" id="lagi" style="margin-top:10px">Muat turun PDF</button>${hantar()}`;
+  m.innerHTML=t+`<br><button type="button" class="btn" id="lagi" style="margin-top:10px">Muat turun PDF</button>
+<button type="button" class="btn" id="word" style="margin-top:10px">Word / Google Docs</button><p id="mword" style="margin:8px 0 0">Guna Word kalau nak edit ayat.</p>${hantar()}`;
 }
 $('go').onclick=async()=>{
   const e=semak(),m=$('msg');document.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));
   if(e.length){e.forEach(([i])=>$(i)?.classList.add('bad'));m.innerHTML=`<p class="err">Ada ${e.length} benda belum lengkap:</p><ul>${e.map(([i,t])=>`<li><button type="button" class="l" data-go="${i}">${esc(t)}</button></li>`).join('')}</ul>`;return}
   $('go').disabled=true;m.textContent='Tengah siapkan PDF…';
-  try{const r=await buat();siap={...r,nama:`${S.mode==='ppw'?'PPW':'Laporan'} - ${S.f.program.replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,90)}.pdf`};await cubaTurun()}
+  try{const r=await buat();siap={...r,word:untukWord(),nama:`${S.mode==='ppw'?'PPW':'Laporan'} - ${S.f.program.replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,90)}.pdf`};await cubaTurun()}
   catch(x){console.error(x);m.innerHTML=`<p class="err">PDF tak jadi. Cuba lagi, dan semak internet kau.</p>`}
   $('go').disabled=false;
 };
@@ -373,6 +391,7 @@ form.addEventListener('change',e=>{const t=e.target;if(t.dataset.up){const fs=[.
   else if(t.classList.contains('amt')||t.id==='target'||t.id==='dana'){const c=sen(t.value);if(c){t.value=rm(c);t.dispatchEvent(new Event('input',{bubbles:true}))}}});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
   if(t.id==='lagi')return void cubaTurun();
+  if(t.id==='word')return void word();
   if(d.go){const x=$(d.go),dt=x?.closest('details');if(dt)dt.open=true;x?.scrollIntoView({block:'center'});x?.focus({preventScroll:true});return}
   const st=(d.add||d.del||'').split('.');
   if(st[0]==='subtt'){const a=S.sub[st[1]].tt;if(d.add)a.push(['','']);else a.splice(st[2],1);simpan();senarai();kira();if(d.add)$(`sb${st[1]}m${a.length-1}`).focus();return}

@@ -40,13 +40,16 @@ const BAJET = () => [
   {n:'Bahan & Pengisian Program', d:'Kit peserta, bahan aktiviti, sijil, cenderahati dan penceramah', a:'', s:'', w:20},
   {n:'Publisiti & Dokumentasi', d:'Banner, bunting, bahan cetakan, gambar dan video', a:'', s:'', w:10}
 ];
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const SIRI = (o={}) => ({id:uid(),nama:'',lokasi:'',tarikh:'',hadir:'',nota:'',b:[],...o});
+const SUB = () => ({nama:'',tarikh:'',tamat:'',lokasi:'',sasaran:'',terang:'',tt:'',b:[]});
 const KOSONG = () => ({mode:'ppw', f:{
   kepada:'YBrs. Datuk Seri Sollehuddin Alyubi Zakaria', alamat:'Ketua Pengarah,\nUnit Penyelarasan Pelaksanaan,\nJabatan Perdana Menteri,\nAras 3, Blok Timur, Bangunan Perdana Putra,\nPusat Pentadbiran Kerajaan Persekutuan,\n62502 WP Putrajaya.',
   sapaan:'YBrs. Datuk', agensi:'Unit Penyelarasan Pelaksanaan (ICU), Jabatan Perdana Menteri', tdoc:hari(), jenis:'komuniti', latar:JENIS.komuniti[1],
   pengisian:'', masa:'8.00 pagi – 1.00 petang', namaakaun:''},
   bajet:BAJET(), obj:['faham','suka','jaring'], imp:['tahu','suka','jaring'],impl:[], impx:'', objx:'',
   tt:[['8.00 pagi','Pendaftaran peserta dan sarapan'],['9.00 pagi','Ucapan aluan dan perasmian'],['9.30 pagi','Pengisian utama program'],['12.00 tengah hari','Sesi bergambar dan penutup'],['1.00 petang','Makan tengah hari dan bersurai']],
-  sub:[], siri:[{nama:'',lokasi:'',tarikh:'',hadir:'',nota:''}]});
+  sub:[], siri:[SIRI()]});
 
 // ---------- Alat ----------
 const $ = id => document.getElementById(id);
@@ -57,7 +60,12 @@ const tkh = s => {const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?`${+m[3
 const julat = (a,b) => {if(!b||b===a)return tkh(a);const [y,m]=a.split('-'),[y2,m2]=b.split('-');return y===y2&&m===m2?`${+a.slice(8)} – ${tkh(b)}`:`${tkh(a)} – ${tkh(b)}`};
 const sen = s => {const t=String(s||'').replace(/rm|[,\s]/gi,'');return /^\d+(\.\d{0,2})?$/.test(t)?Math.round(+t*100):t===''?0:NaN};
 const rm = c => (c/100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-const jum = k => S.bajet.reduce((t,b)=>t+(sen(b[k])||0),0);
+// Kalau ada beberapa sub program (ppw) atau lokasi (laporan), jumlah setiap kategori dikira daripada semuanya
+const kump = k => k==='a'?S.sub:S.siri.length>1?S.siri:[];
+const nilai = (i,k) => kump(k).length?kump(k).reduce((t,r)=>t+(sen(r.b[i])||0),0):sen(S.bajet[i][k])||0;
+const jumSub = r => S.bajet.reduce((t,_,i)=>t+(sen(r.b[i])||0),0);
+const jum = k => S.bajet.reduce((t,_,i)=>t+nilai(i,k),0);
+const agih = (c,w) => {const W=w.reduce((x,y)=>x+y,0);let baki=c;return w.map((x,i)=>{const v=i===w.length-1?baki:Math.min(baki,Math.round(c*x/W/5000)*5000);baki-=v;return v})};
 const NOM = ['','Satu','Dua','Tiga','Empat','Lima','Enam','Tujuh','Lapan','Sembilan'];
 function kata(n){
   if(n<10)return NOM[n]; if(n===10)return 'Sepuluh'; if(n===11)return 'Sebelas'; if(n<20)return NOM[n-10]+' Belas';
@@ -73,8 +81,9 @@ const baris = s => (s||'').split('\n').map(x=>x.trim()).filter(Boolean);
 // ---------- Simpan draf ----------
 const KEY='ppw-laporan-v1';
 let S = KOSONG();
-const F = {logo:[], sign:[], bank:[], sijil:[], foto:[]};
-const muat = d => {if(d&&d.f){const k=KOSONG();S={...k,...d,f:{...k.f,...d.f}}}};
+const F = {logo:[], sign:[], bank:[], sijil:[]};
+const foto = r => F['foto'+r.id]??=[];
+const muat = d => {if(d&&d.f){const k=KOSONG();S={...k,...d,f:{...k.f,...d.f}};S.siri=S.siri.map(SIRI);S.sub=S.sub.map(x=>({...SUB(),...x}))}};
 const bersih = () => {const c=JSON.parse(JSON.stringify(S));delete c.f.noakaun;return c};
 function simpan(){try{localStorage.setItem(KEY,JSON.stringify(bersih()))}catch{} window.claude?.hot?.snapshot?.(bersih)}
 
@@ -101,8 +110,8 @@ ${fld('pengisian','Pengisian atau slot program',{t:'area',w:1,h:'satu baris satu
 ${p?`<section><h2>Sub program</h2><p class="note">Hanya kalau ada beberapa program dalam satu ppw. Kalau satu program je, langkau bahagian ni.${S.sub.length?' Nama, tarikh dan lokasi di atas ialah untuk keseluruhan program.':''}</p><div id="sub"></div><button type="button" class="btn" data-add="sub">Tambah sub program</button></section>
 <section><h2>Objektif</h2><p class="note">Tick yang berkaitan.</p>${ticks('obj',OBJ,S.obj)}<label for="objx">Objektif lain <small>satu baris satu objektif</small><textarea id="objx" data-s="objx"></textarea></label></section>
 ${S.sub.length?'':`<section><h2>Tentatif</h2><p class="note">Ubah masa dan aktiviti ikut program kau.</p><div id="tt"></div><button type="button" class="btn" data-add="tt">Tambah aktiviti</button></section>`}`
-:`<section><h2>Lokasi dan kehadiran</h2><p class="note">Kalau program ada beberapa siri, tambah lokasi.</p><div id="siri"></div><button type="button" class="btn" data-add="siri">Tambah lokasi</button></section>`}
-<section><h2>${p?'Bajet':'Perbelanjaan sebenar'}</h2><p class="note">Lima kategori umum dah siap. Ubah atau tambah kalau perlu.</p>
+:`<section><h2>Pelaksanaan dan gambar</h2><p class="note">Kalau ada beberapa sub program atau lokasi, tambah satu per satu. Setiap satu ada gambar dan perbelanjaan sendiri.</p><div id="siri"></div><button type="button" class="btn" data-add="siri">Tambah sub program atau lokasi</button></section>`}
+<section><h2>${p?'Bajet':'Perbelanjaan sebenar'}</h2><p class="note">${kump(p?'a':'s').length?'Jumlah di sini dikira sendiri daripada '+(p?'setiap sub program':'setiap sub program atau lokasi')+' di atas. Di sini kau cuma ubah nama atau tambah kategori.':'Lima kategori umum dah siap. Ubah atau tambah kalau perlu.'}</p>
 ${p?`<div class="auto"><label for="target">Jumlah dana nak mohon (RM)<input id="target" inputmode="decimal" data-f="target"></label><button type="button" class="btn" id="bahagi">Bahagi automatik</button></div>`:`<div class="g" style="margin-bottom:14px">${fld('dana','Dana yang diterima (RM)',{a:'inputmode="decimal"'})}</div>`}
 <div id="bj"></div><div class="tot"><span>Jumlah</span><span id="tot"></span></div><button type="button" class="btn" data-add="bj">Tambah kategori</button></section>
 <section><h2>Impak</h2><p class="note">${p?'Tick impak yang dijangka.':'Tick impak yang betul-betul berlaku dalam program.'}</p>${ticks(p?'imp':'impl',IMPAK,p?S.imp:S.impl)}<label for="impx">Impak lain <small>satu baris satu impak</small><textarea id="impx" data-s="impx"></textarea></label></section>
@@ -110,25 +119,26 @@ ${p?`<section><h2>Akaun bank</h2><p class="note">Pastikan sama dengan bank state
 <section><h2>${p?'Orang untuk dihubungi dan tandatangan':'Disediakan oleh'}</h2><div class="g" style="margin:12px 0 14px">
 ${p?fld('hubungi','Nama untuk dihubungi',{w:1})+fld('tel','No. telefon',{t:'tel'})+fld('emel','E-mel',{t:'email'}):''}${fld('ttd',p?'Nama penandatangan':'Nama penyedia')}${fld('jawatan','Jawatan')}</div>
 ${p?up('sign','Gambar tandatangan','Kalau tiada, ruang dikosongkan untuk sign sendiri.'):''}</section>
-<section><h2>${p?'Dokumen wajib':'Gambar program'}</h2><p class="note">${p?'Dua-dua akan diselit selepas surat, sebelum kertas kerja.':'Pilih banyak gambar sekali gus. Dua gambar satu muka surat.'}</p>
-${p?up('bank','Bank statement','PDF atau gambar',1)+up('sijil','Sijil pendaftaran NGO','PDF atau gambar',1):up('foto','Gambar','JPG atau PNG',1)}</section>`;
+${p?`<section><h2>Dokumen wajib</h2><p class="note">Dua-dua akan diselit selepas surat, sebelum kertas kerja.</p>`+up('bank','Bank statement','PDF atau gambar',1)+up('sijil','Sijil pendaftaran NGO','PDF atau gambar',1)+'</section>':''}`;
   document.querySelectorAll('[data-f]').forEach(e=>e.value=S.f[e.dataset.f]??'');
   document.querySelectorAll('[data-s]').forEach(e=>e.value=S[e.dataset.s]);
   senarai();Object.keys(F).forEach(fail);kira();
 }
+const kosSub=(a,pre,r,i)=>`<h3>${a==='sub'?'Bajet':'Perbelanjaan sebenar'} (RM)</h3>${S.bajet.map((b,j)=>`<div class="ks"><label for="${pre}${i}b${j}" data-nm="${j}">${esc(b.n)}</label><input id="${pre}${i}b${j}" class="amt" data-l="${a}.${i}.b.${j}" inputmode="decimal" placeholder="0.00" value="${esc(r.b[j])}"></div>`).join('')}<div class="ks"><b>Jumlah</b><b class="amt" data-js="${a}.${i}"></b></div>`;
 function senarai(){
   if($('tt'))$('tt').innerHTML=S.tt.map((r,i)=>`<div class="row tt"><input id="tt${i}a" data-l="tt.${i}.0" aria-label="Masa" value="${esc(r[0])}"><input id="tt${i}b" data-l="tt.${i}.1" aria-label="Aktiviti" value="${esc(r[1])}"><button type="button" class="x" data-del="tt.${i}" aria-label="Buang aktiviti">×</button></div>`).join('');
   if($('sub'))$('sub').innerHTML=S.sub.map((r,i)=>{const t=(k,l,o='',h='')=>`<label for="sb${i}${k}">${l}${h?` <small>${h}</small>`:''}<input id="sb${i}${k}" data-l="sub.${i}.${k}" value="${esc(r[k])}" ${o}></label>`,a=(k,l,h)=>`<label class="w" for="sb${i}${k}">${l} <small>${h}</small><textarea id="sb${i}${k}" data-l="sub.${i}.${k}">${esc(r[k])}</textarea></label>`;
-    return `<div class="siri"><header>Sub program ${i+1}<button type="button" class="x" data-del="sub.${i}" aria-label="Buang sub program ${i+1}">×</button></header><div class="g"><div class="w">${t('nama','Nama sub program')}</div>${t('tarikh','Tarikh','type="date"')}${t('tamat','Tarikh tamat','type="date"','kalau lebih sehari')}${t('lokasi','Lokasi')}${t('sasaran','Peserta','','kalau ada')}${a('terang','Apa yang dibuat?','satu dua ayat')}${a('tt','Tentatif','kalau ada. Satu baris satu aktiviti, contoh: 9.00 pagi - Pendaftaran')}${t('kos','Kos sub program (RM)','inputmode="decimal"','kalau nak tunjuk pecahan')}</div></div>`}).join('');
-  if($('siri'))$('siri').innerHTML=S.siri.map((r,i)=>`<div class="siri"><header>Lokasi ${i+1}${S.siri.length>1?`<button type="button" class="x" data-del="siri.${i}" aria-label="Buang lokasi">×</button>`:''}</header><div class="g"><label class="w">Nama sub program <small>kalau ada</small><input id="sr${i}x" data-l="siri.${i}.nama" value="${esc(r.nama)}"></label><label class="w">Tempat<input id="sr${i}l" data-l="siri.${i}.lokasi" value="${esc(r.lokasi)}"></label><label>Tarikh<input type="date" id="sr${i}t" data-l="siri.${i}.tarikh" value="${esc(r.tarikh)}"></label><label>Jumlah hadir<input inputmode="numeric" id="sr${i}h" data-l="siri.${i}.hadir" value="${esc(r.hadir)}"></label><label class="w">Apa yang berlaku? <small>pemerhatian ringkas</small><textarea id="sr${i}n" data-l="siri.${i}.nota">${esc(r.nota)}</textarea></label></div></div>`).join('');
-  const k=S.mode==='ppw'?'a':'s';
-  $('bj').innerHTML=S.bajet.map((b,i)=>`<div class="row bj"><input id="bj${i}n" data-l="bajet.${i}.n" aria-label="Kategori" placeholder="Kategori" value="${esc(b.n)}"><input id="bj${i}a" class="amt" data-l="bajet.${i}.${k}" inputmode="decimal" aria-label="Jumlah RM" placeholder="RM 0.00" value="${esc(b[k])}"><button type="button" class="x" data-del="bajet.${i}" aria-label="Buang kategori">×</button><textarea rows="1" id="bj${i}d" data-l="bajet.${i}.d" aria-label="Penerangan" placeholder="Penerangan">${esc(b.d)}</textarea></div>`).join('');
+    return `<div class="siri"><header>Sub program ${i+1}<button type="button" class="x" data-del="sub.${i}" aria-label="Buang sub program ${i+1}">×</button></header><div class="g"><div class="w">${t('nama','Nama sub program')}</div>${t('tarikh','Tarikh','type="date"')}${t('tamat','Tarikh tamat','type="date"','kalau lebih sehari')}${t('lokasi','Lokasi')}${t('sasaran','Peserta','','kalau ada')}${a('terang','Apa yang dibuat?','satu dua ayat')}${a('tt','Tentatif','kalau ada. Satu baris satu aktiviti, contoh: 9.00 pagi - Pendaftaran')}</div>${kosSub('sub','sb',r,i)}</div>`}).join('');
+  if($('siri'))$('siri').innerHTML=S.siri.map((r,i)=>`<div class="siri"><header>${S.siri.length>1?'Sub program atau lokasi '+(i+1):'Pelaksanaan'}${S.siri.length>1?`<button type="button" class="x" data-del="siri.${i}" aria-label="Buang lokasi">×</button>`:''}</header><div class="g"><label class="w">Nama sub program <small>kalau ada</small><input id="sr${i}x" data-l="siri.${i}.nama" value="${esc(r.nama)}"></label><label class="w">Tempat<input id="sr${i}l" data-l="siri.${i}.lokasi" value="${esc(r.lokasi)}"></label><label>Tarikh<input type="date" id="sr${i}t" data-l="siri.${i}.tarikh" value="${esc(r.tarikh)}"></label><label>Jumlah hadir<input inputmode="numeric" id="sr${i}h" data-l="siri.${i}.hadir" value="${esc(r.hadir)}"></label><label class="w">Apa yang berlaku? <small>pemerhatian ringkas</small><textarea id="sr${i}n" data-l="siri.${i}.nota">${esc(r.nota)}</textarea></label></div>${S.siri.length>1?kosSub('siri','sr',r,i):''}<h3>Gambar</h3>${up('foto'+r.id,'Gambar','JPG atau PNG, boleh pilih banyak sekali',1)}</div>`).join('');
+  if($('siri'))S.siri.forEach(r=>{foto(r);fail('foto'+r.id)});
+  const k=S.mode==='ppw'?'a':'s',g=kump(k).length;
+  $('bj').innerHTML=S.bajet.map((b,i)=>`<div class="row bj"><input id="bj${i}n" data-l="bajet.${i}.n" aria-label="Kategori" placeholder="Kategori" value="${esc(b.n)}"><input id="bj${i}a" class="amt" ${g?`readonly data-jk="${i}"`:`data-l="bajet.${i}.${k}"`} inputmode="decimal" aria-label="Jumlah RM" placeholder="RM 0.00" value="${g?'':esc(b[k])}"><button type="button" class="x" data-del="bajet.${i}" aria-label="Buang kategori">×</button><textarea rows="1" id="bj${i}d" data-l="bajet.${i}.d" aria-label="Penerangan" placeholder="Penerangan">${esc(b.d)}</textarea></div>`).join('');
 }
 let urls={};
 function fail(k){
   const ul=$('ls-'+k);if(!ul)return;(urls[k]||[]).forEach(u=>URL.revokeObjectURL(u));urls[k]=[];
   ul.innerHTML=F[k].map((x,i)=>{let im='';if(x.img){const u=URL.createObjectURL(x.blob);urls[k].push(u);im=`<img src="${u}" alt="">`}
-    return `<li>${im}<span>${esc(x.name)}${x.pages?` (${x.pages} muka)`:''}</span>${k==='foto'&&i?`<button type="button" class="x" data-up1="${i}" aria-label="Naikkan gambar">↑</button>`:''}<button type="button" class="x" data-rm="${k}.${i}" aria-label="Buang ${esc(x.name)}">×</button></li>`}).join('');
+    return `<li>${im}<span>${esc(x.name)}${x.pages?` (${x.pages} muka)`:''}</span>${k.startsWith('foto')&&i?`<button type="button" class="x" data-up1="${k}.${i}" aria-label="Naikkan gambar">↑</button>`:''}<button type="button" class="x" data-rm="${k}.${i}" aria-label="Buang ${esc(x.name)}">×</button></li>`}).join('');
 }
 
 // ---------- Fail ----------
@@ -153,7 +163,7 @@ async function terima(k,files){
         try{d=await PDFLib.PDFDocument.load(b)}catch(e){er.push(/encrypt/i.test(e.message)?`${f.name} berkunci dengan password. Buka fail tu, screenshot, lepas tu upload gambarnya.`:`${f.name} tak boleh dibaca. Cuba upload gambarnya.`);continue}
         F[k].push({name:f.name,pdf:b,pages:d.getPageCount()});
       }else{
-        const im=await kecilkan(f,k==='foto'?1600:k==='logo'||k==='sign'?700:2000,k==='logo'||k==='sign');
+        if(!F[k])return;const im=await kecilkan(f,k.startsWith('foto')?1600:k==='logo'||k==='sign'?700:2000,k==='logo'||k==='sign');
         if(k==='logo'||k==='sign')F[k]=[im];else F[k].push(im);
       }
     }catch{er.push(`${f.name} tak boleh dibaca. Tukar ke JPG atau PNG dulu.`)}
@@ -175,33 +185,35 @@ function semak(){
     if(S.sub.length===1)e.push(['sb0nama','Sub program kena ada sekurang-kurangnya dua. Kalau satu je, buang sub program tu']);
     S.sub.forEach((r,i)=>{for(const [k,t] of [['nama','Nama'],['tarikh','Tarikh'],['lokasi','Lokasi'],['terang','Apa yang dibuat']])if(!r[k].trim())e.push([`sb${i}${k}`,`${t}, sub program ${i+1}`]);
       if(r.tamat&&r.tarikh&&r.tamat<r.tarikh)e.push([`sb${i}tamat`,`Tarikh tamat sub program ${i+1} lebih awal daripada tarikh mula`]);
-      if(isNaN(sen(r.kos)))e.push([`sb${i}kos`,`Kos sub program ${i+1} bukan nombor`])});
-    if(S.sub.some(r=>sen(r.kos))&&!S.sub.some(r=>isNaN(sen(r.kos)))){const t=S.sub.reduce((x,r)=>x+sen(r.kos),0),z=S.sub.findIndex(r=>!sen(r.kos));
-      if(z>=0)e.push([`sb${z}kos`,`Kos sub program ${z+1} (isi semua, atau kosongkan semua)`]);else if(t!==jum('a'))e.push(['sb0kos',`Jumlah kos sub program RM ${rm(t)}, tapi bajet RM ${rm(jum('a'))}`])}
+    });
     if(!S.obj.length&&!baris(S.objx).length)e.push(['objx','Tick sekurang-kurangnya satu objektif']);
-  }else S.siri.forEach((r,i)=>{if(!r.lokasi.trim())e.push([`sr${i}l`,`Tempat, lokasi ${i+1}`]);if(!/^\d+$/.test(r.hadir.trim()))e.push([`sr${i}h`,`Jumlah hadir, lokasi ${i+1} (nombor sahaja)`])});
-  S.bajet.forEach((b,i)=>{if(isNaN(sen(b[k])))e.push([`bj${i}a`,`Jumlah untuk ${b.n||'kategori '+(i+1)} bukan nombor`]);else if(sen(b[k])&&!b.n.trim())e.push([`bj${i}n`,`Nama kategori ${i+1}`])});
-  if(!jum(k))e.push(['bj0a',p?'Bajet':'Perbelanjaan']);
+  }else S.siri.forEach((r,i)=>{if(!r.lokasi.trim())e.push([`sr${i}l`,`Tempat, lokasi ${i+1}`]);if(!/^\d+$/.test(r.hadir.trim()))e.push([`sr${i}h`,`Jumlah hadir, lokasi ${i+1} (nombor sahaja)`]);if(!foto(r).length)e.push(['fl-foto'+r.id,S.siri.length>1?`Gambar, lokasi ${i+1}`:'Gambar program'])});
+  const gp=kump(k),pre=p?'sb':'sr';
+  gp.forEach((r,i)=>{if(!S.bajet.some((_,j)=>String(r.b[j]??'').trim()))e.push([pre+i+'b0',`${p?'Bajet':'Perbelanjaan'}, ${r.nama.trim()||(p?'sub program ':'lokasi ')+(i+1)} (letak 0 kalau tiada kos)`]);S.bajet.forEach((b,j)=>{if(isNaN(sen(r.b[j])))e.push([pre+i+'b'+j,`${b.n||'Kategori '+(j+1)}, ${r.nama.trim()||'bahagian '+(i+1)} bukan nombor`])})});
+  S.bajet.forEach((b,i)=>{if(!gp.length&&isNaN(sen(b[k])))e.push([`bj${i}a`,`Jumlah untuk ${b.n||'kategori '+(i+1)} bukan nombor`]);else if(nilai(i,k)&&!b.n.trim())e.push([`bj${i}n`,`Nama kategori ${i+1}`])});
+  if(!jum(k)&&!e.some(x=>/^s[br]\d+b/.test(x[0])))e.push([gp.length?pre+'0b0':'bj0a',p?'Bajet':'Perbelanjaan']);
   if(p){const t=sen(f.target);if(t&&t!==jum('a'))e.push(['target',`Jumlah nak mohon RM ${rm(t)}, tapi jumlah kategori RM ${rm(jum('a'))}`]);if(isNaN(t))e.push(['target','Jumlah dana bukan nombor'])}
   else if(!sen(f.dana))e.push(['dana','Dana yang diterima']);
   if(!(p?S.imp:S.impl).length&&!baris(S.impx).length)e.push(['impx','Tick sekurang-kurangnya satu impak']);
   if(p){perlu('namaakaun','Nama akaun');perlu('noakaun','No. akaun');perlu('bank','Bank');perlu('hubungi','Nama untuk dihubungi');perlu('tel','No. telefon')}
   perlu('ttd',p?'Nama penandatangan':'Nama penyedia');
   if(p){if(!F.bank.length)e.push(['fl-bank','Bank statement']);if(!F.sijil.length)e.push(['fl-sijil','Sijil pendaftaran NGO'])}
-  else if(!F.foto.length)e.push(['fl-foto','Gambar program']);
   document.querySelectorAll('#form input:not([type=file]):not([type=checkbox]),#form textarea').forEach(x=>{const m=OKCH.exec(x.value);if(m)e.push([x.id,`Buang emoji atau simbol "${String.fromCodePoint(x.value.codePointAt(m.index))}" dalam ${x.labels?.[0]?.firstChild?.textContent.trim()||x.ariaLabel}`])});
   return e;
 }
 function kira(){
   const p=S.mode==='ppw',f=S.f,e=semak().map(x=>x[0]),ada=(...r)=>!e.some(i=>r.some(x=>x instanceof RegExp?x.test(i):x===i));
   $('tot').textContent='RM '+rm(jum(p?'a':'s'));
+  document.querySelectorAll('[data-jk]').forEach(x=>x.value=rm(nilai(+x.dataset.jk,p?'a':'s')));
+  document.querySelectorAll('[data-js]').forEach(x=>{const [a,i]=x.dataset.js.split('.');x.textContent=rm(jumSub(S[a][i]))});
+  document.querySelectorAll('[data-nm]').forEach(x=>x.textContent=S.bajet[x.dataset.nm].n||'Kategori '+(+x.dataset.nm+1));
   const c=[['Maklumat NGO dan penerima',ada('ngo','tdoc','kepada','agensi','sapaan')],['Maklumat program',ada('program','ringkas','latar','sasaran','mula','tamat','lokasi','objx')]];
-  if(p&&S.sub.length)c.push(['Sub program',ada(/^sb/)]);
-  if(!p)c.push(['Lokasi dan kehadiran',ada(/^sr/)]);
-  c.push([p?'Bajet':'Perbelanjaan',ada(/^bj/,'target','dana')],['Impak',ada('impx')]);
+  if(p&&S.sub.length)c.push(['Sub program',ada(/^sb\d+(?!b\d)/)]);
+  if(!p)c.push(['Lokasi dan kehadiran',ada(/^sr\d+[^b]/)]);
+  c.push([p?'Bajet':'Perbelanjaan',ada(/^bj/,/^s[br]\d+b\d/,'target','dana')],['Impak',ada('impx')]);
   if(p)c.push(['Akaun bank',ada('namaakaun','noakaun','bank')]);
   c.push([p?'Hubungan dan tandatangan':'Nama penyedia',ada('hubungi','tel','ttd')]);
-  if(p)c.push(['Bank statement',ada('fl-bank')],['Sijil NGO',ada('fl-sijil')]);else c.push(['Gambar program',ada('fl-foto')]);
+  if(p)c.push(['Bank statement',ada('fl-bank')],['Sijil NGO',ada('fl-sijil')]);else c.push(['Gambar program',ada(/^fl-foto/)]);
   $('chk').innerHTML=c.map(([t,y])=>`<li class="${y?'y':''}">${t}<span style="position:absolute;clip-path:inset(50%)">${y?' lengkap':' belum'}</span></li>`).join('');
   const g='<i></i><i></i><i style="width:70%"></i>';
   $('paper').innerHTML=`${F.logo[0]?`<img src="${F.logo[0].img}" alt="">`:`<b style="text-align:end;margin-bottom:12px">${esc(f.ngo||'Nama NGO')}</b>`}${p?`<b>Rujukan Kami : ${esc(f.rujukan||'-')}</b><b>Tarikh : ${tkh(f.tdoc)}</b><br>`:''}<b>${esc(f.kepada)}</b>${esc(f.alamat).split('\n').slice(0,3).join('<br>')}<b class="t">${p?'PERMOHONAN DANA BAGI ':'LAPORAN PELAKSANAAN DAN PENUTUP: '}${esc((f.program||'nama program').toUpperCase())}</b>${g}<br><b>RM ${rm(p?jum('a'):jum('s'))}</b>${g}<br>${g}`;
@@ -220,20 +232,23 @@ const jadual=(widths,body,jumlah)=>({unbreakable:body.length<10,table:{headerRow
 const W=(t,o={})=>({text:t,color:'#fff',bold:true,...o});
 const logo=al=>F.logo[0]?{image:F.logo[0].img,fit:[170,62],alignment:al,margin:[0,0,0,18]}:{text:S.f.ngo,bold:true,fontSize:13,color:NAVY,alignment:al,margin:[0,0,0,18]};
 const slot=()=>baris(S.f.pengisian).map(s=>{const m=/^(.+?)(?:\s+[–-]\s+|:\s+)(.+)$/.exec(s);return m?{text:[B(m[1]),' – '+m[2]]}:s});
-const belanja=k=>S.bajet.filter(b=>sen(b[k]));
+const belanja=k=>S.bajet.map((b,i)=>({n:b.n,d:b.d,v:nilai(i,k)})).filter(b=>b.v);
+const jSub=r=>{const x=S.bajet.map((b,i)=>[b.n,sen(r.b[i])||0]).filter(b=>b[1]);return x.length?[jadual([24,'*',95],[[W('Bil'),W('Perbelanjaan'),W('Jumlah (RM)',{alignment:'right'})],...x.map((b,i)=>[String(i+1),b[0],{text:rm(b[1]),alignment:'right'}]),[W('JUMLAH',{colSpan:2}),{},W(rm(jumSub(r)),{alignment:'right'})]],true)]:[]};
+const pecahan=(g,l,J)=>({unbreakable:g.length<10,stack:[par(`Pecahan mengikut ${l}:`),jadual([24,'*',95],[[W('Bil'),W(l==='lokasi'?'Lokasi':'Sub Program'),W('Jumlah (RM)',{alignment:'right'})],...g.map((r,i)=>[String(i+1),B(r.nama.trim()||r.lokasi),{text:rm(jumSub(r)),alignment:'right'}]),[W('JUMLAH KESELURUHAN',{colSpan:2}),{},W(rm(J),{alignment:'right'})]],true)]});
+// Gambar di bawah sub program: dua sebaris
+const grid=a=>{const o=[];for(let i=0;i<a.length;i+=2)o.push({unbreakable:true,columnGap:9,margin:[0,0,0,9],columns:[a[i],a[i+1]].map(p=>p?{width:236,image:p.img,fit:[236,190],alignment:'center'}:{width:236,text:''})});return o};
 
 const senaraiAyat=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' dan '+a.at(-1);
 const tentatif=r=>jadual([110,'*'],[[W('Masa'),W('Aktiviti')],...r]);
 function subPdf(n){
-  const kos=S.sub.some(r=>sen(r.kos));
   return [par(`Program ini merangkumi ${S.sub.length} sub program seperti berikut:`),...S.sub.flatMap((r,i)=>{
     const t=baris(r.tt).map(x=>{const m=/^(\d{1,2}(?:[.:]\d{2})?\s*(?:pagi|tengah ?hari|petang|malam|am|pm)?(?:\s*[–-]\s*\d{1,2}(?:[.:]\d{2})?\s*(?:pagi|tengah ?hari|petang|malam|am|pm)?)?)\s*[–:-]?\s+(.+)$/i.exec(x);return m?[m[1].trim(),B(m[2])]:['',B(x)]});
     return [{text:`${n}.${i+1} ${r.nama.trim()}`,bold:true,fontSize:11.5,color:NAVY,margin:[0,6,0,6],headlineLevel:1},par(titik(r.terang)),
-      ul([butir('Tarikh',julat(r.tarikh,r.tamat)),butir('Lokasi',r.lokasi),...(r.sasaran.trim()?[butir('Peserta',r.sasaran)]:[]),...(kos?[butir('Kos','RM '+rm(sen(r.kos)))]:[])]),...(t.length?[tentatif(t)]:[])]})];
+      ul([butir('Tarikh',julat(r.tarikh,r.tamat)),butir('Lokasi',r.lokasi),...(r.sasaran.trim()?[butir('Peserta',r.sasaran)]:[])]),...(t.length?[tentatif(t)]:[]),...jSub(r)]})];
 }
 function docPpw(){
   const f=S.f,J=jum('a'),d='RM '+rm(J),T=julat(f.mula,f.tamat),prog=f.program.trim(),ngo=f.ngo.trim();
-  const rows=belanja('a').map((b,i)=>[String(i+1),{stack:[B(b.n),...(b.d.trim()?[{text:'('+b.d.trim()+')',margin:[0,3,0,0]}]:[])]},{text:rm(sen(b.a)),alignment:'right'}]);
+  const rows=belanja('a').map((b,i)=>[String(i+1),{stack:[B(b.n),...(b.d.trim()?[{text:'('+b.d.trim()+')',margin:[0,3,0,0]}]:[])]},{text:rm(b.v),alignment:'right'}]);
   const sb=S.sub.length,tt=(sb?[]:S.tt).filter(r=>r[1].trim()).map(r=>[r[0],B(r[1])]),sl=slot();
   let n=0;const h=t=>H(`${++n}.0 ${t}`);
   const surat=[logo('right'),
@@ -258,7 +273,7 @@ function docPpw(){
     ...(tt.length||sl.length?[h(tt.length?'PENGISIAN DAN TENTATIF PROGRAM':'PENGISIAN PROGRAM'),...(sl.length?[ul(sl)]:[]),...(tt.length?[tentatif(tt)]:[])]:[]),
     h('IMPLIKASI KEWANGAN'),par('Berikut ialah anggaran perbelanjaan bagi menjayakan program ini:'),
     jadual([24,'*',95],[[W('Bil'),W('Perkara / Butiran Perbelanjaan'),W('Jumlah (RM)',{alignment:'right'})],...rows,[W('JUMLAH KESELURUHAN',{colSpan:2}),{},W(rm(J),{alignment:'right'})]],true),
-    ...(S.sub.some(r=>sen(r.kos))?[{unbreakable:S.sub.length<10,stack:[par('Pecahan mengikut sub program:'),jadual([24,'*',95],[[W('Bil'),W('Sub Program'),W('Jumlah (RM)',{alignment:'right'})],...S.sub.map((r,i)=>[String(i+1),B(r.nama),{text:rm(sen(r.kos)),alignment:'right'}]),[W('JUMLAH KESELURUHAN',{colSpan:2}),{},W(rm(J),{alignment:'right'})]],true)]}]:[]),
+    ...(sb?[pecahan(S.sub,'sub program',J)]:[]),
     h('IMPAK & HASIL (OUTCOME)'),ul([...S.imp.map(k=>({text:[B(IMPAK[k][0]+': '),IMPAK[k][1]]})),...baris(S.impx).map(titik)]),
     {unbreakable:true,stack:[h('PENUTUP'),par(`Dengan sokongan dan kelulusan dana ini, ${ngo} yakin ${prog} dapat dilaksanakan dengan lancar dan memberi manfaat terus kepada kumpulan sasar. Kerjasama dan pertimbangan pihak ${f.sapaan} didahului dengan setinggi-tinggi penghargaan dan terima kasih.`),
     {margin:[0,10,0,0],stack:['Disediakan oleh,',{...B(f.ttd),margin:[0,10,0,0]},...(f.jawatan?.trim()?[f.jawatan]:[]),ngo]}]}];
@@ -266,20 +281,20 @@ function docPpw(){
 }
 function docLap(){
   const f=S.f,J=jum('s'),D=sen(f.dana),prog=f.program.trim(),ngo=f.ngo.trim(),sr=S.siri,H0=sr.reduce((t,r)=>t+ +r.hadir,0),sl=slot(),beza=D-J;
-  const rows=belanja('s').map((b,i)=>[String(i+1),B(b.n),b.d,{text:rm(sen(b.s)),alignment:'right'}]);
-  const foto=F.foto.map((p,i)=>({image:p.img,fit:[481,318],alignment:'center',margin:[0,0,0,10],...(i&&i%2===0?{pageBreak:'before'}:{})}));
+  const rows=belanja('s').map((b,i)=>[String(i+1),B(b.n),b.d,{text:rm(b.v),alignment:'right'}]);
+  const byk=sr.length>1,lbl=sr.every(r=>r.nama.trim())?'sub program':'lokasi',gb=byk?[]:foto(sr[0]).map((p,i)=>({image:p.img,fit:[481,318],alignment:'center',margin:[0,0,0,10],...(i&&i%2===0?{pageBreak:'before'}:{})}));
   return [logo('center'),{text:'LAPORAN PELAKSANAAN DAN PENUTUP PROGRAM',bold:true,fontSize:16,alignment:'center'},{text:prog.toUpperCase(),bold:true,fontSize:14,color:NAVY,alignment:'center',margin:[0,2,0,26]},
     B('KEPADA:'),B(f.kepada),{text:f.alamat,margin:[0,0,0,14]},B('DISEDIAKAN OLEH:'),{text:ngo,margin:[0,0,0,14]},B('TARIKH LAPORAN:'),{text:tkh(f.tdoc),margin:[0,0,0,14]},
     H('1.0 PENGENALAN'),par(`Laporan ini disediakan untuk membentangkan pelaksanaan, perincian perbelanjaan dan rumusan impak bagi ${prog}. Laporan ini juga bertindak sebagai dokumen penutup susulan daripada kelulusan dana yang telah disalurkan oleh pihak ${f.agensi} sebanyak `,B('RM '+rm(D)),'.'),
     H('2.0 LATAR BELAKANG & PENDEKATAN PROGRAM'),...baris(f.latar).map(x=>par(x)),par(titik(f.ringkas)),...(sl.length?[{text:'Pengisian yang dilaksanakan adalah seperti berikut:',margin:[0,0,0,4]},ul(sl)]:[]),
-    H('3.0 BUTIRAN PELAKSANAAN TERPERINCI'),par(sr.length>1?`Program ini dilaksanakan melalui ${sr.length} ${sr.every(r=>r.nama?.trim())?'sub program':'siri'}. Jumlah keseluruhan penyertaan ialah seramai `:'Jumlah keseluruhan penyertaan bagi program ini ialah seramai ',B(H0+' orang peserta'),'.'),
-    ...sr.flatMap((r,i)=>[{text:`3.${i+1} ${r.nama?.trim()||'Pelaksanaan di '+r.lokasi}`,bold:true,fontSize:11.5,color:NAVY,margin:[0,6,0,6],headlineLevel:1},ul([butir('Lokasi',r.lokasi),...(r.tarikh?[butir('Tarikh',tkh(r.tarikh))]:[]),butir('Jumlah Kehadiran',+r.hadir+' orang'),...(r.nota.trim()?[{...butir('Pemerhatian Ringkas',titik(r.nota)),alignment:'justify'}]:[])])]),
+    H('3.0 BUTIRAN PELAKSANAAN TERPERINCI'),par(byk?`Program ini dilaksanakan ${lbl==='lokasi'?'di':'melalui'} ${sr.length} ${lbl}. Jumlah keseluruhan penyertaan ialah seramai `:'Jumlah keseluruhan penyertaan bagi program ini ialah seramai ',B(H0+' orang peserta'),'.'),
+    ...sr.flatMap((r,i)=>[{text:`3.${i+1} ${r.nama?.trim()||'Pelaksanaan di '+r.lokasi}`,bold:true,fontSize:11.5,color:NAVY,margin:[0,6,0,6],headlineLevel:1},ul([butir('Lokasi',r.lokasi),...(r.tarikh?[butir('Tarikh',tkh(r.tarikh))]:[]),butir('Jumlah Kehadiran',+r.hadir+' orang'),...(r.nota.trim()?[{...butir('Pemerhatian Ringkas',titik(r.nota)),alignment:'justify'}]:[])]),...(byk?[...jSub(r),...grid(foto(r))]:[])]),
     H('4.0 RINGKASAN IMPAK & HASIL (OUTCOMES)'),par('Antara hasil utama yang diperoleh daripada penganjuran program ini ialah:'),{ol:[...S.impl.map(k=>({text:[B(IMPAK[k][0]+': '),IMPAK[k][2]]})),...baris(S.impx).map(titik)],margin:[14,0,0,11]},
     H('5.0 LAPORAN KEWANGAN KESELURUHAN'),par('Dana yang diterima ialah sebanyak ',B('RM '+rm(D)),'. Jadual di bawah merangkumi perbelanjaan sebenar program:'),
     jadual([24,140,'*',85],[[W('Bil'),W('Perkara / Butiran'),W('Penerangan Ringkas'),W('Jumlah Kos (RM)',{alignment:'right'})],...rows,[W('JUMLAH KESELURUHAN',{colSpan:3}),{},{},W(rm(J),{alignment:'right'})]],true),
     ...(beza?[par(beza>0?'Baki dana ialah sebanyak ':'Perbelanjaan sebenar melebihi dana yang diterima sebanyak ',B('RM '+rm(Math.abs(beza))),'.')]:[]),
-    {...H('6.0 LAMPIRAN: DOKUMENTASI BERGAMBAR'),pageBreak:'before'},...foto,
-    {...H('7.0 PENUTUP'),...(foto.length%2===0?{pageBreak:'before'}:{})},par(`${ngo} merakamkan setinggi-tinggi penghargaan kepada pihak ${f.agensi} atas kelulusan dana dan kepercayaan yang diberikan. Kami berharap kerjasama ini dapat diteruskan bagi program yang memberi manfaat kepada masyarakat pada masa hadapan.`),
+    ...(byk?[pecahan(sr,lbl,J)]:[{...H('6.0 LAMPIRAN: DOKUMENTASI BERGAMBAR'),pageBreak:'before'},...gb]),
+    {...H(byk?'6.0 PENUTUP':'7.0 PENUTUP'),...(gb.length&&gb.length%2===0?{pageBreak:'before'}:{})},par(`${ngo} merakamkan setinggi-tinggi penghargaan kepada pihak ${f.agensi} atas kelulusan dana dan kepercayaan yang diberikan. Kami berharap kerjasama ini dapat diteruskan bagi program yang memberi manfaat kepada masyarakat pada masa hadapan.`),
     {unbreakable:true,stack:['Disediakan oleh:',{...B(f.ttd),margin:[0,4,0,0]},...(f.jawatan?.trim()?[f.jawatan]:[]),ngo]}];
 }
 async function buat(){
@@ -333,9 +348,9 @@ $('go').onclick=async()=>{
 };
 let clr=0;
 $('clr').onclick=()=>{if(!clr){$('clr').textContent='Betul? Tekan sekali lagi';clr=setTimeout(()=>{clr=0;$('clr').textContent='Kosongkan borang'},4000);return}
-  clearTimeout(clr);clr=0;$('clr').textContent='Kosongkan borang';const m=S.mode;S=KOSONG();S.mode=m;for(const k in F)F[k]=[];siap=null;$('msg').textContent='';simpan();lukis()};
+  clearTimeout(clr);clr=0;$('clr').textContent='Kosongkan borang';const m=S.mode;S=KOSONG();S.mode=m;for(const k in F)k.startsWith('foto')?delete F[k]:F[k]=[];siap=null;$('msg').textContent='';simpan();lukis()};
 for(const m of ['ppw','lap'])$('t-'+m).onclick=()=>{S.mode=m;
-  if(m==='lap'&&S.sub.length&&S.siri.length===1&&!S.siri[0].hadir&&!S.siri[0].nota)S.siri=S.sub.map(r=>({nama:r.nama,lokasi:r.lokasi,tarikh:r.tarikh,hadir:'',nota:''}));
+  if(m==='lap'&&S.sub.length>1&&S.siri.length===1&&!S.siri[0].hadir&&!S.siri[0].nota&&!foto(S.siri[0]).length)S.siri=S.sub.map(r=>SIRI({nama:r.nama,lokasi:r.lokasi,tarikh:r.tarikh}));
   else if(m==='lap'&&S.siri.length===1&&!S.siri[0].lokasi){S.siri[0].lokasi=S.f.lokasi||'';S.siri[0].tarikh=S.f.mula||''}
   if(m==='lap'&&!S.f.dana&&jum('a'))S.f.dana=rm(jum('a'));
   $('msg').textContent='';simpan();lukis()};
@@ -344,22 +359,24 @@ form.addEventListener('input',e=>{const t=e.target,d=t.dataset;t.classList.remov
   if(d.f){const lama=S.f.jenis;S.f[d.f]=t.value;if(d.f==='jenis'&&(!S.f.latar.trim()||S.f.latar===JENIS[lama][1]))$('latar').value=S.f.latar=JENIS[t.value][1]}
   else if(d.s)S[d.s]=t.value;
   else if(d.tick)S[d.tick]=[...form.querySelectorAll(`[data-tick=${d.tick}]:checked`)].map(x=>x.value);
-  else if(d.l){const [a,i,k]=d.l.split('.');S[a][i][k]=t.value}
+  else if(d.l){const [a,i,k,j]=d.l.split('.');if(j)S[a][i][k][j]=t.value;else S[a][i][k]=t.value}
   else return;
   simpan();kira()});
 form.addEventListener('change',e=>{const t=e.target;if(t.dataset.up){const fs=[...t.files];t.value='';terima(t.dataset.up,fs)}
-  else if(t.classList.contains('amt')||t.id==='target'||t.id==='dana'||/^sb\d+kos$/.test(t.id)){const c=sen(t.value);if(c){t.value=rm(c);t.dispatchEvent(new Event('input',{bubbles:true}))}}});
+  else if(t.classList.contains('amt')||t.id==='target'||t.id==='dana'){const c=sen(t.value);if(c){t.value=rm(c);t.dispatchEvent(new Event('input',{bubbles:true}))}}});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
   if(t.id==='lagi')return void cubaTurun();
   if(d.go){const x=$(d.go);x?.scrollIntoView({block:'center'});x?.focus({preventScroll:true});return}
-  if(t.id==='bahagi'){const c=sen(S.f.target);if(!c){$('target').focus();return}const w=S.bajet.reduce((s,b)=>s+b.w,0);let baki=c;
-    S.bajet.forEach((b,i)=>{const v=i===S.bajet.length-1?baki:Math.round(c*b.w/w/5000)*5000;b.x=Math.min(v,baki);baki-=b.x});S.bajet.forEach(b=>{b.a=rm(b.x);delete b.x})}
-  else if(d.add)({sub:()=>{const b=()=>({nama:'',tarikh:'',tamat:'',lokasi:'',sasaran:'',kos:'',terang:'',tt:''});S.sub.push(b());if(S.sub.length===1)S.sub.push(b())},tt:()=>S.tt.push(['','']),siri:()=>S.siri.push({nama:'',lokasi:'',tarikh:'',hadir:'',nota:''}),bj:()=>S.bajet.push({n:'',d:'',a:'',s:'',w:10})})[d.add]();
-  else if(d.del){const [a,i]=d.del.split('.');S[a].splice(i,1)}
+  if(t.id==='bahagi'){const c=sen(S.f.target);if(!c){$('target').focus();return}const w=S.bajet.map(b=>b.w);if(S.sub.length)agih(c,S.sub.map(()=>1)).forEach((v,i)=>S.sub[i].b=agih(v,w).map(rm));else agih(c,w).forEach((v,i)=>S.bajet[i].a=rm(v))}
+  else if(d.add)({sub:()=>{if(!S.sub.length)S.sub.push({...SUB(),b:S.bajet.map(b=>b.a)});S.sub.push(SUB())},tt:()=>S.tt.push(['','']),siri:()=>{if(S.siri.length===1)S.siri[0].b=S.bajet.map(b=>b.s);S.siri.push(SIRI())},bj:()=>S.bajet.push({n:'',d:'',a:'',s:'',w:10})})[d.add]();
+  else if(d.del){const [a,i]=d.del.split('.'),[x]=S[a].splice(i,1);
+    if(a==='bajet')[...S.sub,...S.siri].forEach(r=>r.b.splice(i,1));
+    if(a==='sub'&&!S.sub.length)S.bajet.forEach((b,j)=>b.a=x.b[j]||'');
+    if(a==='siri'){delete F['foto'+x.id];if(S.siri.length===1)S.bajet.forEach((b,j)=>b.s=S.siri[0].b[j]||'')}}
   else if(d.rm){const [k,i]=d.rm.split('.');F[k].splice(i,1);fail(k);kira();return}
-  else if(d.up1){const i=+d.up1;[F.foto[i-1],F.foto[i]]=[F.foto[i],F.foto[i-1]];fail('foto');return}
+  else if(d.up1){const [k,n]=d.up1.split('.'),i=+n;[F[k][i-1],F[k][i]]=[F[k][i],F[k][i-1]];fail(k);return}
   else return;
-  simpan();if((d.add||d.del||'').startsWith('sub'))lukis();else senarai();kira()});
+  simpan();if(/^s(ub|iri)/.test(d.add||d.del||''))lukis();else senarai();kira()});
 let draf=null;try{draf=JSON.parse(localStorage.getItem(KEY))}catch{}
 muat(draf);lukis();
 window.claude?.hot?.ready?.(d=>{if(d?.f){muat(d);lukis()}});
